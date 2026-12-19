@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CypherVerify — Verificador SHA-256 Offline</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 680px; margin: 2rem auto; padding: 0 1rem; background: #0f172a; color: #e2e8f0; }
+    h1 { font-size: 1.5rem; margin-bottom: .25rem; }
+    .muted { color: #94a3b8; font-size: .92rem; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 1.25rem; margin-top: 1rem; }
+    label { display: block; font-size: .85rem; margin-top: .75rem; color: #cbd5e1; }
+    input[type=file], input[type=text] { width: 100%; box-sizing: border-box; margin-top: .35rem; padding: .6rem; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-family: monospace; }
+    #out { margin-top: 1rem; padding: .85rem; border-radius: 8px; background: #0f172a; font-family: monospace; word-break: break-all; font-size: .85rem; }
+    .ok { border: 1px solid #16a34a; color: #86efac; }
+    .fail { border: 1px solid #dc2626; color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <h1>CypherVerify</h1>
+  <p class="muted">Verificação local de SHA-256 no navegador (100% offline — nenhum arquivo sai da sua máquina).</p>
+  <div class="card">
+    <label for="file">Arquivo local</label>
+    <input id="file" type="file">
+    <label for="expect">Hash SHA-256 esperado (opcional, 64 hex)</label>
+    <input id="expect" type="text" placeholder="Cole o hash SHA-256 oficial aqui">
+    <div id="out">Selecione um arquivo para calcular o SHA-256.</div>
+  </div>
+  <script>
+    const fileEl = document.getElementById('file');
+    const expectEl = document.getElementById('expect');
+    const outEl = document.getElementById('out');
+    let lastHash = '';
+    function render() {
+      if (!lastHash) return;
+      const exp = expectEl.value.trim().toLowerCase();
+      if (!exp) {
+        outEl.className = '';
+        outEl.textContent = 'SHA-256: ' + lastHash;
+      } else if (exp === lastHash) {
+        outEl.className = 'ok';
+        outEl.textContent = 'OK — Hash conferido: ' + lastHash;
+      } else {
+        outEl.className = 'fail';
+        outEl.textContent = 'DIVERGENTE — Calculado: ' + lastHash + ' | Esperado: ' + exp;
+      }
+    }
+    fileEl.addEventListener('change', async () => {
+      const f = fileEl.files[0];
+      if (!f) return;
+      const buf = await f.arrayBuffer();
+      const digest = await crypto.subtle.digest('SHA-256', buf);
+      lastHash = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+      render();
+    });
+    expectEl.addEventListener('input', render);
+  </script>
+</body>
+</html>
