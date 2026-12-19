@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import _ed25519
+from . import _ed25519, interop
 
 COLLECTION_SCHEMA = "cypherlibrary-collection-v1"
 COLLECTION_DOMAIN = b"cypherlibrary-collection-v1\n"
@@ -301,6 +301,9 @@ def verify_json_artifact(path: str | Path) -> VerifyResult:
             domain=MANIFEST_DOMAIN,
             pubkey_field="signer",
         )
+    if schema == interop.CRONO_BUNDLE_SCHEMA:
+        ok, summary, details = interop.verify_crono_bundle(data, _canonical_json)
+        return VerifyResult(ok, "crono-campo/bundle", summary, details)
 
     # Generic self-hashed JSON envelope (e.g., BankProof / report payloads)
     declared_hash = data.get("sha256")
@@ -308,11 +311,12 @@ def verify_json_artifact(path: str | Path) -> VerifyResult:
         copy = {k: v for k, v in data.items() if k != "sha256"}
         actual = hashlib.sha256(_canonical_json(copy)).hexdigest()
         ok = actual == declared_hash.lower()
+        source = interop.KNOWN_HASHED_SCHEMAS.get(str(schema)) or interop.classify_legacy_report(data)
         return VerifyResult(
             ok,
             "envelope-sha256",
             "hash interno SHA-256 válido" if ok else "hash interno SHA-256 DIVERGENTE",
-            {"expected": declared_hash.lower(), "actual": actual, "schema": schema},
+            {"expected": declared_hash.lower(), "actual": actual, "schema": schema, "source": source},
         )
 
     return VerifyResult(
@@ -321,3 +325,34 @@ def verify_json_artifact(path: str | Path) -> VerifyResult:
         "formato JSON não reconhecido para verificação criptográfica automática",
         {"schema": schema, "keys": sorted(data.keys())[:12]},
     )
+
+
+def verify_batch(root: str | Path) -> dict[str, Any]:
+    """Verify every ``*.json`` under ``root`` and return a self-hashed conformance report.
+
+    The report (schema ``cypherverify-batch-v1``) is deterministic: files are
+    sorted, paths are relative and no timestamp is embedded, so two auditors
+    running it over the same tree obtain the same ``sha256``.
+    """
+    base = Path(root)
+    results: list[dict[str, Any]] = []
+    for path in interop.iter_json_files(base):
+        rel = path.relative_to(base).as_posix()
+        try:
+            res = verify_json_artifact(path)
+            entry = {"file": rel, "ok": res.ok, "kind": res.kind, "summary": res.summary}
+            source = res.details.get("source") or res.details.get("schema")
+            if source:
+                entry["source"] = source
+        except VerifyError as exc:
+            entry = {"file": rel, "ok": False, "kind": "error", "summary": str(exc)}
+        results.append(entry)
+    core: dict[str, Any] = {
+        "schema": interop.BATCH_SCHEMA,
+        "total": len(results),
+        "passed": sum(1 for r in results if r["ok"]),
+        "failed": sum(1 for r in results if not r["ok"]),
+        "results": results,
+    }
+    core["sha256"] = hashlib.sha256(_canonical_json(core)).hexdigest()
+    return core

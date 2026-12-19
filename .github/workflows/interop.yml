@@ -1,0 +1,42 @@
+name: Interop Conformance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cross-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: cypherverify
+      - uses: actions/checkout@v4
+        with:
+          repository: ScorpionCodeBr/crono-campo
+          path: crono-campo
+      - uses: actions/checkout@v4
+        with:
+          repository: ScorpionCodeBr/satoshi-bench
+          path: satoshi-bench
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Gerar amostras reais e validar em lote
+        run: |
+          mkdir -p artifacts
+          printf "evidencia de campo\n" > /tmp/ev.txt
+          SEED="000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          PYTHONPATH=crono-campo python -m crono_campo.cli seal \
+            --seed-hex "$SEED" --title "CI Interop" --out artifacts/crono_bundle.json /tmp/ev.txt
+          PYTHONPATH=satoshi-bench python -m satoshi_bench.cli run \
+            --out-json artifacts/satoshi_bench_report.json
+          PYTHONPATH=cypherverify python -m cypherverify.cli batch artifacts \
+            --out artifacts/batch_report.json
+          PYTHONPATH=cypherverify python -m cypherverify.cli verify artifacts/batch_report.json

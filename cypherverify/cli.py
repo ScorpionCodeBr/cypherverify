@@ -13,6 +13,7 @@ from .verifier import (
     VerifyError,
     sha256_file,
     sign_manifest,
+    verify_batch,
     verify_json_artifact,
     verify_manifest_file,
     verify_sha256,
@@ -55,6 +56,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_sign.add_argument("--out", required=True, help="Arquivo JSON de saída")
     p_sign.add_argument("files", nargs="+", help="Arquivos a incluir no manifesto")
 
+    p_batch = sub.add_parser(
+        "batch",
+        help="Verifica todos os *.json de um diretório (juiz de conformidade do ecossistema)",
+    )
+    p_batch.add_argument("directory", help="Diretório com artefatos JSON")
+    p_batch.add_argument("--out", help="Grava o relatório cypherverify-batch-v1 neste arquivo")
+    p_batch.add_argument("--json", action="store_true", help="Imprime o relatório JSON completo")
+
     return parser
 
 
@@ -96,7 +105,25 @@ def main(argv: list[str] | None = None) -> int:
             )
             print(f"Manifesto assinado gravado em {args.out} ({len(file_map)} arquivo(s))")
             return 0
-    except (VerifyError, ValueError) as exc:
+
+        if args.command == "batch":
+            report = verify_batch(args.directory)
+            text = json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+            if args.out:
+                Path(args.out).write_text(text, encoding="utf-8")
+            if args.json:
+                print(text, end="")
+            else:
+                for item in report["results"]:
+                    status = "OK" if item["ok"] else "FALHOU"
+                    src = f" [{item['source']}]" if item.get("source") else ""
+                    print(f"[{status}] {item['file']}{src}: {item['summary']}")
+                print(
+                    f"Total: {report['total']} | aprovados: {report['passed']} | "
+                    f"reprovados: {report['failed']} | sha256 {report['sha256']}"
+                )
+            return 0 if report["failed"] == 0 and report["total"] > 0 else 1
+    except (VerifyError, ValueError, OSError) as exc:
         print(f"Erro: {exc}", file=sys.stderr)
         return 2
     return 1

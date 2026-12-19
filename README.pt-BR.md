@@ -32,3 +32,25 @@ A verificação criptográfica confirma que um arquivo **corresponde exatamente 
 
 ## Licença
 MIT — inclui a implementação Ed25519 RFC 8032 em Python puro do `cypherlibrary` (MIT).
+
+## Interoperabilidade entre Projetos (`v0.2`)
+
+O CypherVerify atua como juiz único e offline de conformidade para os JSONs
+gerados pelo ecossistema ScorpionCodeBr (ver [SCHEMAS.md](SCHEMAS.md)):
+
+- Verificação completa de `crono-campo-bundle-v1` (assinatura Ed25519,
+  `sha256` do pacote, todas as provas Merkle `0x00`/`0x01` e recálculo da raiz).
+- Classificação automática e verificação `sha256` dos schemas irmãos
+  (`crono-campo-anchor-request-v1`, `crono-campo-mesh-manifest-v1`,
+  `satoshi-bench-report-v1`, `satoshi-bench-calibration-v1`) e relatórios
+  `schema_version: 1` (`satoshi-dollar`, `btcdown-inverse-token`,
+  `resilientmesh-protocol`, `satoshi-mirror`).
+- Auditoria determinística em lote com `batch`:
+
+```bash
+python -m cypherverify.cli batch ./artifacts --out batch_report.json
+python -m cypherverify.cli verify batch_report.json
+```
+
+O relatório `cypherverify-batch-v1` não embute timestamps: dois auditores
+rodando sobre a mesma pasta obtêm exatamente o mesmo `sha256`.
