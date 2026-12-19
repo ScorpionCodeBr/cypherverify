@@ -38,8 +38,14 @@ BATCH_SCHEMA = "cypherverify-batch-v1"
 KNOWN_HASHED_SCHEMAS = {
     "crono-campo-anchor-request-v1": "crono-campo/anchor-request",
     "crono-campo-mesh-manifest-v1": "crono-campo/mesh-manifest",
+    "crono-campo-mesh-chunk-v1": "crono-campo/mesh-chunk",
     "satoshi-bench-report-v1": "satoshi-bench/report",
     "satoshi-bench-calibration-v1": "satoshi-bench/calibration",
+    "satoshi-bench-profiles-v1": "satoshi-bench/profiles",
+    "satoshi-bench-onioncoin-economics-v1": "satoshi-bench/onioncoin-economics",
+    "onioncoin-session-v1": "OnionCoin/session-receipt",
+    "onioncoin-cluster-v1": "OnionCoin/tcp-cluster-receipt",
+    "onioncoin-state-v1": "OnionCoin/validator-state",
     "cypherverify-batch-v1": "cypherverify/batch",
 }
 

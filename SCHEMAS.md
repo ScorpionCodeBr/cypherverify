@@ -71,3 +71,14 @@ verified via their canonical top-level `sha256`:
 - **Offline-first:** zero network calls, zero telemetry, no central server.
 - **Deterministic:** identical inputs yield identical `sha256` digests.
 - **Human-in-the-loop:** calibration emits proposals (`requires_human_approval: true`); never silent self-tuning.
+
+---
+
+## 6. OnionCoin Schemas (`v0.2`)
+
+| Schema | Producer | Purpose |
+|---|---|---|
+| `onioncoin-session-v1` | `OnionCoin` (`onioncoin simulate`) | Deterministic devnet receipt including `QC Fee Split`, `SATD` multi-asset stream, and `ROLLOVER_COOP` |
+| `onioncoin-cluster-v1` | `OnionCoin` (`onioncoin cluster-demo`) | 4-node TCP (`tokio::net`) + persistent-disk convergence receipt |
+| `onioncoin-state-v1` | `OnionCoin` (`onion-node/store.rs`) | Atomic on-disk validator ledger snapshot (native + multi-asset conservation) |
+| `satoshi-bench-onioncoin-economics-v1` | `satoshi-bench` (`onion-economics`) | Non-inflationary validator ROI, break-even, and burn-resilience report |
