@@ -32,3 +32,25 @@ Cryptographic verification proves that a file **matches the given hash or signat
 
 ## License
 MIT — includes the pure-Python RFC 8032 Ed25519 implementation from `cypherlibrary` (MIT).
+
+## Cross-Project Interoperability (`v0.2`)
+
+CypherVerify acts as the single offline conformance judge for JSON artifacts
+produced across the ScorpionCodeBr ecosystem (see [SCHEMAS.md](SCHEMAS.md)):
+
+- Full verification of `crono-campo-bundle-v1` (Ed25519 signature, bundle
+  SHA-256, every `0x00`/`0x01` Merkle proof, and root recomputation).
+- Automatic classification and SHA-256 verification of sibling schemas
+  (`crono-campo-anchor-request-v1`, `crono-campo-mesh-manifest-v1`,
+  `satoshi-bench-report-v1`, `satoshi-bench-calibration-v1`) and
+  `schema_version: 1` reports (`satoshi-dollar`, `btcdown-inverse-token`,
+  `resilientmesh-protocol`, `satoshi-mirror`).
+- Deterministic directory auditing with `batch`:
+
+```bash
+python -m cypherverify.cli batch ./artifacts --out batch_report.json
+python -m cypherverify.cli verify batch_report.json
+```
+
+The generated `cypherverify-batch-v1` report contains no timestamps, so two
+auditors checking the same tree obtain the exact same `sha256`.
