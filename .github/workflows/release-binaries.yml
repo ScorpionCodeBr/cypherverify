@@ -33,8 +33,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p dist-bin
-          python -m zipapp cypherverify -p "/usr/bin/env python3" -m "cypherverify.cli:main" -o "dist-bin/cypherverify-${{ matrix.os }}.pyz"
+          mkdir -p dist-bin stage
+          cp -r cypherverify stage/cypherverify
+          python -m zipapp stage -p "/usr/bin/env python3" -m "cypherverify.cli:main" -o "dist-bin/cypherverify-${{ matrix.os }}.pyz"
           python "dist-bin/cypherverify-${{ matrix.os }}.pyz" --help >/dev/null
           python -c "import hashlib, pathlib; p=pathlib.Path('dist-bin/cypherverify-${{ matrix.os }}.pyz'); h=hashlib.sha256(p.read_bytes()).hexdigest(); pathlib.Path(str(p)+'.sha256').write_text(f'{h}  {p.name}\n'); print('VERIFIED', p.name, h)"
       - uses: actions/upload-artifact@v4
