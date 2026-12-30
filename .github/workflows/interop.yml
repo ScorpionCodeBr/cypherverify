@@ -14,18 +14,18 @@ jobs:
   cross-verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: cypherverify
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ScorpionCodeBr/crono-campo
           path: crono-campo
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ScorpionCodeBr/satoshi-bench
           path: satoshi-bench
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Gerar amostras reais e validar em lote

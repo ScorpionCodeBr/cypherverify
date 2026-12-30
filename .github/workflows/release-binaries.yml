@@ -21,8 +21,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Run full test suite on ${{ matrix.os }}
@@ -38,7 +38,7 @@ jobs:
           python -m zipapp stage -p "/usr/bin/env python3" -m "cypherverify.cli:main" -o "dist-bin/cypherverify-${{ matrix.os }}.pyz"
           python "dist-bin/cypherverify-${{ matrix.os }}.pyz" --help >/dev/null
           python -c "import hashlib, pathlib; p=pathlib.Path('dist-bin/cypherverify-${{ matrix.os }}.pyz'); h=hashlib.sha256(p.read_bytes()).hexdigest(); pathlib.Path(str(p)+'.sha256').write_text(f'{h}  {p.name}\n'); print('VERIFIED', p.name, h)"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: cypherverify-${{ matrix.os }}
           path: dist-bin/*
