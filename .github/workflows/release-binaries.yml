@@ -1,0 +1,44 @@
+name: Multi-OS Portable Binary Verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cypherverify/**'
+      - '.github/workflows/release-binaries.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-verify:
+    name: Build & Verify cypherverify.pyz (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run full test suite on ${{ matrix.os }}
+        run: |
+          python -m pip install pytest
+          python -m pytest -v
+      - name: Build standalone portable zipapp (.pyz) and verify execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist-bin
+          python -m zipapp cypherverify -p "/usr/bin/env python3" -m "cypherverify.cli:main" -o "dist-bin/cypherverify-${{ matrix.os }}.pyz"
+          python "dist-bin/cypherverify-${{ matrix.os }}.pyz" --help >/dev/null
+          python -c "import hashlib, pathlib; p=pathlib.Path('dist-bin/cypherverify-${{ matrix.os }}.pyz'); h=hashlib.sha256(p.read_bytes()).hexdigest(); pathlib.Path(str(p)+'.sha256').write_text(f'{h}  {p.name}\n'); print('VERIFIED', p.name, h)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cypherverify-${{ matrix.os }}
+          path: dist-bin/*
+          retention-days: 30
