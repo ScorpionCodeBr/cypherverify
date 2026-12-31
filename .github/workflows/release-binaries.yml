@@ -73,6 +73,8 @@ jobs:
       - name: Create or update the GitHub Release for this tag and attach the binaries
         env:
           GH_TOKEN: ${{ github.token }}
+          # No checkout in this job: gh must not fall back to git remote detection.
+          GH_REPO: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
