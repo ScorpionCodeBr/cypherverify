@@ -27,7 +27,7 @@ python3 -m cypherverify.cli verify manifest.json --base-dir ./dist
 python3 -m cypherverify.cli sign-manifest --seed-hex <64-hex> --name meu-app --release-version 1.0.0 --out manifest.json dist/*
 ```
 
-## Limite honesto da v0.1.0
+## Limite honesto da v0.2.0
 A verificação criptográfica confirma que um arquivo **corresponde exatamente ao hash ou assinatura informados**, mas o usuário ainda precisa conferir a **chave pública oficial** (ou hash oficial) obtida por um canal confiável fora do próprio arquivo baixado.
 
 ## Licença

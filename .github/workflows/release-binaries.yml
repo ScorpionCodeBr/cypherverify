@@ -6,6 +6,8 @@ on:
     paths:
       - 'cypherverify/**'
       - '.github/workflows/release-binaries.yml'
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -43,3 +45,42 @@ jobs:
           name: cypherverify-${{ matrix.os }}
           path: dist-bin/*
           retention-days: 30
+
+  publish-release:
+    name: Publish GitHub Release with verifiable binaries
+    needs: build-and-verify
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: cypherverify-*
+          path: release-assets
+          merge-multiple: true
+      - name: Self-check every binary against its .sha256 sidecar using the verifier itself
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          ls -la
+          for pyz in cypherverify-*.pyz; do
+            python3 "$pyz" sha256 "$pyz" --sidecar "$pyz.sha256"
+          done
+          python3 cypherverify-ubuntu-latest.pyz --version
+      - name: Create or update the GitHub Release for this tag and attach the binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* \
+              --title "CypherVerify $TAG" \
+              --notes "Portable .pyz binaries for Linux, Windows and macOS, each with a .sha256 sidecar. Verify any binary with the verifier itself: python3 cypherverify-<os>.pyz sha256 cypherverify-<os>.pyz --sidecar cypherverify-<os>.pyz.sha256 — see CHANGELOG.md for details."
+          fi

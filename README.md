@@ -27,7 +27,7 @@ python3 -m cypherverify.cli verify manifest.json --base-dir ./dist
 python3 -m cypherverify.cli sign-manifest --seed-hex <64-hex> --name my-app --release-version 1.0.0 --out manifest.json dist/*
 ```
 
-## Honest limitation of v0.1.0
+## Honest limitation of v0.2.0
 Cryptographic verification proves that a file **matches the given hash or signature**, but you still must confirm the **official public key** (or expected digest) through a trusted out-of-band channel.
 
 ## License
