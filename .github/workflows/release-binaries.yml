@@ -37,9 +37,21 @@ jobs:
           set -euo pipefail
           mkdir -p dist-bin stage
           cp -r cypherverify stage/cypherverify
-          python -m zipapp stage -p "/usr/bin/env python3" -m "cypherverify.cli:main" -o "dist-bin/cypherverify-${{ matrix.os }}.pyz"
+          cp packaging/__main__.py stage/__main__.py
+          python -m zipapp stage -p "/usr/bin/env python3" -o "dist-bin/cypherverify-${{ matrix.os }}.pyz"
           python "dist-bin/cypherverify-${{ matrix.os }}.pyz" --help >/dev/null
           python -c "import hashlib, pathlib; p=pathlib.Path('dist-bin/cypherverify-${{ matrix.os }}.pyz'); h=hashlib.sha256(p.read_bytes()).hexdigest(); pathlib.Path(str(p)+'.sha256').write_text(f'{h}  {p.name}\n'); print('VERIFIED', p.name, h)"
+          # Exit-code contract: a good binary verifies with exit 0 and a
+          # tampered copy MUST fail with a nonzero exit (the printed
+          # verdict alone is not enough for scripts/CI to rely on).
+          python "dist-bin/cypherverify-${{ matrix.os }}.pyz" sha256 "dist-bin/cypherverify-${{ matrix.os }}.pyz" --sidecar "dist-bin/cypherverify-${{ matrix.os }}.pyz.sha256" >/dev/null
+          cp "dist-bin/cypherverify-${{ matrix.os }}.pyz" dist-bin/tampered.pyz
+          printf 'X' >> dist-bin/tampered.pyz
+          if python "dist-bin/cypherverify-${{ matrix.os }}.pyz" sha256 dist-bin/tampered.pyz --sidecar "dist-bin/cypherverify-${{ matrix.os }}.pyz.sha256" >/dev/null 2>&1; then
+            echo "FAIL: tampered binary verified with exit 0" >&2
+            exit 1
+          fi
+          rm dist-bin/tampered.pyz
       - uses: actions/upload-artifact@v7
         with:
           name: cypherverify-${{ matrix.os }}
