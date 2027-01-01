@@ -4,6 +4,20 @@ All notable changes to CypherVerify are recorded here. Versions follow
 semantic versioning; the package version in `pyproject.toml` and
 `cypherverify.__version__` always agree.
 
+## 0.2.2 — 2027-01-01
+
+- Fixed hostile-JSON handling: deeply nested JSON made the parser raise
+  `RecursionError`, which escaped every error handler and crashed the CLI
+  with a traceback — including aborting a whole `batch` run. All JSON
+  artifact parsing now goes through one loader that converts parse
+  failures (malformed, undecodable, or excessively nested) into a clean
+  `VerifyError` rejection, and `verify_manifest_file` rejects a
+  non-object JSON root with a normal failed verdict instead of an
+  exception. Verdicts for well-formed artifacts are unchanged; hostile
+  files are still rejected, now without a traceback.
+- Added `tests/test_hostile_inputs.py` with regression tests for the
+  deep-nesting, malformed-JSON, non-object-root, batch and CLI paths.
+
 ## 0.2.1 — 2026-12-31
 
 - Fixed the exit-code contract of the portable `.pyz` binaries: the

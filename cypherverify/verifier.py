@@ -75,6 +75,19 @@ def _check_regular_file(path: Path, *, max_bytes: int | None = None) -> int:
     return st.st_size
 
 
+def _load_json_file(target: Path) -> Any:
+    """Parse a JSON artifact file, converting every parse failure to VerifyError.
+
+    Deeply nested JSON makes ``json.loads`` raise ``RecursionError`` (a
+    ``RuntimeError``, not a ``ValueError``); hostile artifacts must be
+    rejected with a clean error, never an uncaught traceback.
+    """
+    try:
+        return json.loads(target.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
+        raise VerifyError(f"JSON inválido em {target}: {exc}") from exc
+
+
 def sha256_file(path: str | Path) -> str:
     """Compute SHA-256 hex digest of a regular file (refuses symlinks)."""
     target = Path(path)
@@ -218,7 +231,9 @@ def verify_manifest_file(manifest_path: str | Path, base_dir: str | Path | None 
     """Verify a signed release manifest and optionally check every listed file."""
     target = Path(manifest_path)
     _check_regular_file(target, max_bytes=MAX_JSON_BYTES)
-    envelope = json.loads(target.read_text(encoding="utf-8"))
+    envelope = _load_json_file(target)
+    if not isinstance(envelope, dict):
+        return VerifyResult(False, "manifest", "conteúdo JSON raiz deve ser um objeto", {})
     sig_result = _verify_ed25519_envelope(
         envelope,
         kind="manifest",
@@ -276,10 +291,7 @@ def verify_json_artifact(path: str | Path) -> VerifyResult:
     """Auto-detect and verify a JSON artifact (collection, manifest, or hash envelope)."""
     target = Path(path)
     _check_regular_file(target, max_bytes=MAX_JSON_BYTES)
-    try:
-        data = json.loads(target.read_text(encoding="utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise VerifyError(f"JSON inválido em {target}: {exc}") from exc
+    data = _load_json_file(target)
 
     if not isinstance(data, dict):
         return VerifyResult(False, "json", "conteúdo JSON raiz deve ser um objeto", {})

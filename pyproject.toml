@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cypherverify"
-version = "0.2.1"
+version = "0.2.2"
 description = "Offline universal verifier for SHA-256 digests, Ed25519 manifests, CypherLibrary collections, BankProof packages, and Forensic Email bundles."
 readme = "README.md"
 license = {text = "MIT"}
