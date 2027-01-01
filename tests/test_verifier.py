@@ -125,3 +125,8 @@ def test_ed25519_edge_cases():
     # Identity point encoded is small order
     small_pub = (0).to_bytes(32, "little")
     assert not _ed25519.verify(small_pub, msg, sig)
+
+    # Non-canonical point encoding (y >= Q)
+    q_val = 2**255 - 19
+    non_canonical_pub = q_val.to_bytes(32, "little")
+    assert not _ed25519.verify(non_canonical_pub, msg, sig)
